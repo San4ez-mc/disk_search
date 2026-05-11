@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Індексація — Drive AI</title>
+  <link rel="stylesheet" href="/app/shared.css" />
+  <script src="/js/auth.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+</head>
+<body>
+  <nav class="sidebar">
+    <div class="logo">🔍 Drive AI</div>
+    <a href="/app/dashboard.html">Dashboard</a>
+    <a href="/app/index-page.html" class="active">Індексація</a>
+    <a href="/app/structure.html">Структура</a>
+    <a href="/app/analytics.html">Аналітика</a>
+    <a href="/app/team.html">Команда</a>
+    <a href="/app/settings.html">Налаштування</a>
+    <a href="#" onclick="auth.logout()" class="logout">Вийти</a>
+  </nav>
+
+  <main class="content">
+    <h1>Індексація</h1>
+
+    <div class="panel" style="margin-bottom:24px;">
+      <h2>Прогрес</h2>
+      <div id="statusText" style="margin-bottom:8px;font-size:14px;color:#5f6368;">Статус: очікування</div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      <div id="progressText" style="margin-top:6px;font-size:13px;color:#5f6368;"></div>
+      <div style="margin-top:16px;display:flex;gap:8px;">
+        <button class="btn" id="btnStart" onclick="startIndex()">▶ Запустити індексацію</button>
+        <button class="btn danger" id="btnStop" onclick="stopPolling()" style="display:none">⏹ Зупинити</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Файли</h2>
+      <input type="text" id="filterInput" placeholder="Пошук за назвою..." oninput="filterFiles()" style="margin-bottom:16px;" />
+      <div id="filesTable"><p class="empty">Завантаження...</p></div>
+    </div>
+  </main>
+
+  <script>
+    auth.requireAuth();
+
+    let allFiles = [];
+    let pollTimer = null;
+
+    async function load() {
+      allFiles = await api.getIndexFiles().catch(() => []);
+      renderFiles(allFiles);
+      await refreshStatus();
+    }
+
+    function filterFiles() {
+      const q = document.getElementById('filterInput').value.toLowerCase();
+      const filtered = allFiles.filter(f => f.name.toLowerCase().includes(q) || (f.folder_path||'').toLowerCase().includes(q));
+      renderFiles(filtered);
+    }
+
+    function renderFiles(files) {
+      renderTable('filesTable', [
+        { key: 'name', label: 'Назва' },
+        { key: 'folder_path', label: 'Папка' },
+        { key: 'mime_type', label: 'Тип' },
+        { label: 'Індексувати', render: f => `
+          <label class="toggle">
+            <input type="checkbox" ${f.privacy_excluded ? '' : 'checked'} onchange="togglePrivacy('${f.id}', !this.checked)">
+            <span class="toggle-slider"></span>
+          </label>` },
+        { key: 'indexed_at', label: 'Проіндексовано', render: f => formatDate(f.indexed_at) },
+      ], files);
+    }
+
+    async function togglePrivacy(fileId, excluded) {
+      await api.togglePrivacy(fileId, excluded).catch(e => showToast(e.message, 'error'));
+      const f = allFiles.find(x => x.id === fileId);
+      if (f) f.privacy_excluded = excluded;
+    }
+
+    async function startIndex() {
+      try {
+        setLoading(document.getElementById('btnStart'), true);
+        await api.startIndex();
+        showToast('Індексацію запущено');
+        document.getElementById('btnStop').style.display = 'inline-block';
+        startPollingStatus();
+      } catch(e) {
+        showToast(e.message, 'error');
+        setLoading(document.getElementById('btnStart'), false);
+      }
+    }
+
+    function startPollingStatus() {
+      pollTimer = setInterval(refreshStatus, 3000);
+    }
+
+    function stopPolling() {
+      if (pollTimer) clearInterval(pollTimer);
+      document.getElementById('btnStop').style.display = 'none';
+      setLoading(document.getElementById('btnStart'), false);
+    }
+
+    async function refreshStatus() {
+      const status = await api.getIndexStatus().catch(() => null);
+      if (!status) return;
+      const pct = status.files_total > 0 ? Math.round(status.files_done / status.files_total * 100) : 0;
+      document.getElementById('progressFill').style.width = pct + '%';
+      document.getElementById('progressText').textContent =
+        `Оброблено ${status.files_done} з ${status.files_total} файлів (${pct}%)`;
+      document.getElementById('statusText').textContent = 'Статус: ' + status.status;
+      if (status.status === 'done' || status.status === 'failed') {
+        stopPolling();
+        allFiles = await api.getIndexFiles().catch(() => allFiles);
+        renderFiles(allFiles);
+      }
+    }
+
+    load();
+  </script>
+</body>
+</html>

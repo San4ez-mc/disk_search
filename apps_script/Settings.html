@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <style>
+    body { font-family: Arial, sans-serif; padding: 16px; font-size: 13px; }
+    h2 { color: #1a73e8; }
+    label { display: block; margin-top: 12px; font-weight: bold; }
+    input[type="text"] { width: 100%; box-sizing: border-box; padding: 6px; margin: 4px 0; border: 1px solid #ccc; border-radius: 4px; }
+    button { background: #1a73e8; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; margin-top: 8px; }
+    #msg { margin-top: 12px; color: green; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <h2>Drive AI — Налаштування</h2>
+
+  <label>Backend URL:</label>
+  <input type="text" id="baseUrl" placeholder="https://yourdomain.ua" />
+
+  <label>Workspace Token:</label>
+  <input type="text" id="token" placeholder="Отримайте в Web UI → Налаштування → MCP конектор" />
+
+  <button onclick="saveSettings()">💾 Зберегти</button>
+  <div id="msg"></div>
+
+  <script>
+    // Load current settings on open
+    google.script.run
+      .withSuccessHandler(function(url) {
+        document.getElementById('baseUrl').value = url || '';
+      })
+      .getBaseUrl();
+
+    google.script.run
+      .withSuccessHandler(function(token) {
+        document.getElementById('token').value = token || '';
+      })
+      .getWorkspaceToken();
+
+    function saveSettings() {
+      var url = document.getElementById('baseUrl').value.trim();
+      var token = document.getElementById('token').value.trim();
+
+      google.script.run.saveBaseUrl(url);
+      google.script.run
+        .withSuccessHandler(function() {
+          document.getElementById('msg').textContent = '✅ Збережено';
+        })
+        .saveWorkspaceToken(token);
+    }
+  </script>
+</body>
+</html>

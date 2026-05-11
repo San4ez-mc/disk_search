@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — Drive AI</title>
+  <link rel="stylesheet" href="/app/shared.css" />
+  <script src="/js/auth.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+</head>
+<body>
+  <nav class="sidebar">
+    <div class="logo">🔍 Drive AI</div>
+    <a href="/app/dashboard.html" class="active">Dashboard</a>
+    <a href="/app/index-page.html">Індексація</a>
+    <a href="/app/structure.html">Структура</a>
+    <a href="/app/analytics.html">Аналітика</a>
+    <a href="/app/team.html">Команда</a>
+    <a href="/app/settings.html">Налаштування</a>
+    <a href="#" onclick="auth.logout()" class="logout">Вийти</a>
+  </nav>
+
+  <main class="content">
+    <h1>Dashboard</h1>
+
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-value" id="metricFiles">—</div>
+        <div class="metric-label">Файлів проіндексовано</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-value" id="metricQueries">—</div>
+        <div class="metric-label">Запитів сьогодні</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-value" id="metricUseful">—%</div>
+        <div class="metric-label">Корисних відповідей</div>
+      </div>
+      <div class="metric-card" id="metricNoResultCard">
+        <div class="metric-value" id="metricNoResult">—</div>
+        <div class="metric-label">Без результату</div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <h2>Останні запити</h2>
+        <div id="recentQueries"><p class="empty">Завантаження...</p></div>
+      </div>
+      <div class="panel">
+        <h2>Швидкі дії</h2>
+        <button class="btn" onclick="reindex()">🔄 Переіндексувати</button>
+        <button class="btn secondary" onclick="window.location='/app/structure.html'">📂 Структура Drive</button>
+        <button class="btn secondary" onclick="window.location='/app/analytics.html'">📊 Аналітика</button>
+        <div id="indexStatus" style="margin-top:12px;font-size:13px;color:#5f6368;"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    auth.requireAuth();
+
+    async function load() {
+      const [stats, logs, indexStatus] = await Promise.all([
+        api.getAnalyticsStats().catch(() => null),
+        api.getQueryLogs({ limit: 5 }).catch(() => []),
+        api.getIndexStatus().catch(() => null),
+      ]);
+
+      if (stats) {
+        document.getElementById('metricQueries').textContent = stats.queries_7d + ' за 7 днів';
+        document.getElementById('metricUseful').textContent = stats.useful_percent + '%';
+        const noRes = document.getElementById('metricNoResult');
+        noRes.textContent = stats.no_result_count;
+        if (stats.no_result_count > 0) {
+          document.getElementById('metricNoResultCard').style.background = '#fff8e1';
+        }
+      }
+
+      if (indexStatus) {
+        document.getElementById('metricFiles').textContent = indexStatus.files_done + ' / ' + indexStatus.files_total;
+        document.getElementById('indexStatus').textContent = 'Статус індексації: ' + indexStatus.status;
+      }
+
+      const container = document.getElementById('recentQueries');
+      if (!logs || logs.length === 0) {
+        container.innerHTML = '<p class="empty">Запитів ще немає</p>';
+      } else {
+        container.innerHTML = logs.map(l => `
+          <div class="query-row">
+            <span class="query-text">${l.query_text}</span>
+            <span class="query-file">${l.result_file_name || '—'}</span>
+            <span class="query-rating">${l.rating === 'up' ? '👍' : l.rating === 'down' ? '👎' : '—'}</span>
+            <span class="query-time">${formatDate(l.created_at)}</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    async function reindex() {
+      try {
+        const job = await api.startIndex();
+        showToast('Індексацію запущено. Job ID: ' + job.id);
+        document.getElementById('indexStatus').textContent = 'Статус: pending';
+      } catch(e) {
+        showToast('Помилка: ' + e.message, 'error');
+      }
+    }
+
+    load();
+  </script>
+</body>
+</html>

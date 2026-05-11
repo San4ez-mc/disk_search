@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Drive AI Assistant</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; color: #202124; background: #fff; }
+    header { background: #1a73e8; color: white; padding: 16px 48px; display: flex; align-items: center; justify-content: space-between; }
+    header h1 { font-size: 22px; font-weight: 600; }
+    header nav a { color: white; text-decoration: none; margin-left: 24px; font-size: 15px; opacity: .9; }
+    header nav a:hover { opacity: 1; }
+    .hero { text-align: center; padding: 80px 24px 60px; background: linear-gradient(135deg, #e8f0fe, #f8f9fa); }
+    .hero h2 { font-size: 36px; font-weight: 700; color: #1a73e8; margin-bottom: 16px; }
+    .hero p { font-size: 18px; color: #5f6368; max-width: 600px; margin: 0 auto 32px; }
+    .btn { display: inline-block; background: #1a73e8; color: white; padding: 12px 28px; border-radius: 6px; text-decoration: none; font-size: 16px; font-weight: 500; }
+    .btn:hover { background: #1557b0; }
+    .features { display: flex; gap: 24px; padding: 60px 48px; justify-content: center; flex-wrap: wrap; }
+    .feature-card { background: #f8f9fa; border-radius: 12px; padding: 28px; max-width: 300px; }
+    .feature-card h3 { font-size: 18px; margin-bottom: 10px; color: #1a73e8; }
+    .feature-card p { color: #5f6368; font-size: 14px; line-height: 1.6; }
+    .section { padding: 48px; max-width: 900px; margin: 0 auto; }
+    .section h2 { font-size: 26px; margin-bottom: 24px; color: #202124; }
+    pre { background: #f8f9fa; border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px; overflow-x: auto; font-size: 13px; line-height: 1.6; }
+    footer { text-align: center; padding: 32px; color: #9aa0a6; font-size: 13px; border-top: 1px solid #e0e0e0; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🔍 Drive AI Assistant</h1>
+    <nav>
+      <a href="#features">Можливості</a>
+      <a href="#install">Встановлення</a>
+      <a href="#faq">FAQ</a>
+      <a href="/app/dashboard.html" class="btn" style="padding:8px 18px;font-size:14px">Увійти</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <h2>Семантичний пошук по вашому Google Drive</h2>
+    <p>Знаходьте документи за змістом, а не ключовими словами. Додавайте контент через Telegram. Керуйте через Web UI.</p>
+    <a href="/api/auth/login" class="btn">Увійти через Google</a>
+  </div>
+
+  <div class="features" id="features">
+    <div class="feature-card">
+      <h3>🔍 Семантичний пошук</h3>
+      <p>Знаходить документи за змістом через pgvector + OpenAI embeddings. Відповідь формує Claude AI.</p>
+    </div>
+    <div class="feature-card">
+      <h3>🤖 Telegram бот</h3>
+      <p>Пошук, додавання тексту, голосових повідомлень та файлів прямо з Telegram.</p>
+    </div>
+    <div class="feature-card">
+      <h3>🔌 MCP конектор</h3>
+      <p>Підключіть Claude Desktop до вашого Drive для пошуку та управління без Telegram.</p>
+    </div>
+    <div class="feature-card">
+      <h3>🔒 Privacy-контроль</h3>
+      <p>Позначте конфіденційні файли — вони ніколи не потраплять до AI API.</p>
+    </div>
+    <div class="feature-card">
+      <h3>📊 Аналітика</h3>
+      <p>Відстежуйте запити, оцінки корисності та виявляйте прогалини в базі знань.</p>
+    </div>
+    <div class="feature-card">
+      <h3>👥 Команда</h3>
+      <p>Ролі Admin / Editor / Viewer. Запрошення по email. Багатокористувацька підтримка.</p>
+    </div>
+  </div>
+
+  <div class="section" id="install">
+    <h2>Встановлення Apps Script</h2>
+    <ol style="line-height:2;padding-left:20px;color:#5f6368;">
+      <li>Відкрийте <a href="https://script.google.com" target="_blank">script.google.com</a> → Новий проект</li>
+      <li>Скопіюйте файли з <code>apps_script/</code> репозиторію в редактор</li>
+      <li>Натисніть <b>Розгорнути → Новий деплой → Вебзастосунок</b></li>
+      <li>У Sidebar перейдіть в Налаштування, вкажіть URL бекенду та Workspace Token</li>
+      <li>Запустіть індексацію вказавши ID папки Google Drive</li>
+    </ol>
+
+    <h2 style="margin-top:40px">Локальний запуск</h2>
+    <pre>git clone https://github.com/your-org/drive-ai
+cp .env.example .env
+# заповніть ключі в .env
+docker compose up -d
+docker compose exec api alembic upgrade head
+# Web UI:   http://localhost:3000
+# API docs: http://localhost:8000/docs</pre>
+  </div>
+
+  <div class="section" id="faq">
+    <h2>FAQ</h2>
+    <details style="margin-bottom:16px;"><summary style="cursor:pointer;font-weight:600;">Які формати файлів підтримуються?</summary>
+      <p style="margin-top:8px;color:#5f6368;">Google Docs, Google Sheets, PDF, DOCX, TXT, Markdown.</p>
+    </details>
+    <details style="margin-bottom:16px;"><summary style="cursor:pointer;font-weight:600;">Як підключити Claude Desktop?</summary>
+      <p style="margin-top:8px;color:#5f6368;">Web UI → Налаштування → MCP конектор. Скопіюйте конфіг у <code>claude_desktop_config.json</code>.</p>
+    </details>
+    <details style="margin-bottom:16px;"><summary style="cursor:pointer;font-weight:600;">Скільки коштує?</summary>
+      <p style="margin-top:8px;color:#5f6368;">MVP ~$22–32/міс (VPS + PostgreSQL + AI API). Деталі в ТЗ.</p>
+    </details>
+  </div>
+
+  <footer>Drive AI Assistant v2.0 — © 2025</footer>
+</body>
+</html>

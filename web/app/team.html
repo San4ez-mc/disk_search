@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Команда — Drive AI</title>
+  <link rel="stylesheet" href="/app/shared.css" />
+  <script src="/js/auth.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+</head>
+<body>
+  <nav class="sidebar">
+    <div class="logo">🔍 Drive AI</div>
+    <a href="/app/dashboard.html">Dashboard</a>
+    <a href="/app/index-page.html">Індексація</a>
+    <a href="/app/structure.html">Структура</a>
+    <a href="/app/analytics.html">Аналітика</a>
+    <a href="/app/team.html" class="active">Команда</a>
+    <a href="/app/settings.html">Налаштування</a>
+    <a href="#" onclick="auth.logout()" class="logout">Вийти</a>
+  </nav>
+
+  <main class="content">
+    <h1>Команда</h1>
+
+    <div class="panel" style="margin-bottom:24px;">
+      <h2>Запросити учасника</h2>
+      <div style="display:flex;gap:12px;align-items:flex-end;">
+        <div style="flex:1;">
+          <label style="font-size:13px;color:#5f6368;">Email</label>
+          <input type="email" id="inviteEmail" placeholder="user@example.com" />
+        </div>
+        <div>
+          <label style="font-size:13px;color:#5f6368;">Роль</label>
+          <select id="inviteRole">
+            <option value="viewer">Viewer</option>
+            <option value="editor">Editor</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <button class="btn" onclick="inviteMember()">Запросити</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Учасники</h2>
+      <div id="membersTable"><p class="empty">Завантаження...</p></div>
+    </div>
+  </main>
+
+  <script>
+    auth.requireAuth();
+
+    const ROLE_BADGE = { admin: 'badge-admin', editor: 'badge-editor', viewer: 'badge-viewer' };
+
+    async function load() {
+      const members = await api.getMembers().catch(() => []);
+      renderTable('membersTable', [
+        { key: 'email', label: 'Email' },
+        { label: 'Роль', render: m => `<span class="badge ${ROLE_BADGE[m.role]||''}">${m.role}</span>` },
+        { key: 'created_at', label: 'Доданий', render: m => formatDate(m.created_at) },
+        { label: 'Дії', render: m => `
+          <select onchange="changeRole('${m.id}', this.value)" style="width:auto;padding:4px 8px;">
+            <option value="viewer" ${m.role==='viewer'?'selected':''}>Viewer</option>
+            <option value="editor" ${m.role==='editor'?'selected':''}>Editor</option>
+            <option value="admin" ${m.role==='admin'?'selected':''}>Admin</option>
+          </select>
+          <button class="btn danger" style="padding:4px 10px;font-size:12px;margin-left:8px;" onclick="removeMember('${m.id}')">Видалити</button>
+        ` },
+      ], members);
+    }
+
+    async function inviteMember() {
+      const email = document.getElementById('inviteEmail').value.trim();
+      const role = document.getElementById('inviteRole').value;
+      if (!email) { showToast('Введіть email', 'error'); return; }
+      try {
+        await api.inviteMember(email, role);
+        showToast('Запрошення надіслано на ' + email);
+        document.getElementById('inviteEmail').value = '';
+        load();
+      } catch(e) { showToast(e.message, 'error'); }
+    }
+
+    async function changeRole(memberId, role) {
+      await api.updateMemberRole(memberId, role).catch(e => showToast(e.message, 'error'));
+      showToast('Роль оновлено');
+    }
+
+    async function removeMember(memberId) {
+      if (!confirm('Видалити учасника?')) return;
+      await api.removeMember(memberId).catch(e => showToast(e.message, 'error'));
+      showToast('Учасника видалено');
+      load();
+    }
+
+    load();
+  </script>
+</body>
+</html>

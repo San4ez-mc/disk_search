@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Налаштування — Drive AI</title>
+  <link rel="stylesheet" href="/app/shared.css" />
+  <script src="/js/auth.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+</head>
+<body>
+  <nav class="sidebar">
+    <div class="logo">🔍 Drive AI</div>
+    <a href="/app/dashboard.html">Dashboard</a>
+    <a href="/app/index-page.html">Індексація</a>
+    <a href="/app/structure.html">Структура</a>
+    <a href="/app/analytics.html">Аналітика</a>
+    <a href="/app/team.html">Команда</a>
+    <a href="/app/settings.html" class="active">Налаштування</a>
+    <a href="#" onclick="auth.logout()" class="logout">Вийти</a>
+  </nav>
+
+  <main class="content">
+    <h1>Налаштування</h1>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+
+      <div class="panel">
+        <h2>🔑 Google Drive</h2>
+        <p style="font-size:14px;color:#5f6368;margin-bottom:16px;">
+          Підключіть Google акаунт для доступу до Drive.
+        </p>
+        <div id="googleStatus" style="margin-bottom:12px;font-size:14px;">Завантаження...</div>
+        <a href="/api/auth/login" class="btn">Перепідключити Google</a>
+      </div>
+
+      <div class="panel">
+        <h2>🤖 Telegram бот</h2>
+        <p style="font-size:14px;color:#5f6368;margin-bottom:16px;">
+          Telegram бот для пошуку та додавання контенту.
+        </p>
+        <div id="telegramStatus" style="font-size:14px;color:#5f6368;">
+          Підключіть <code>chat_id</code> workspace у боті командою <b>/start</b>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>🔌 MCP конектор</h2>
+        <p style="font-size:14px;color:#5f6368;margin-bottom:12px;">
+          Підключіть Claude Desktop до вашого Drive.
+        </p>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:16px;">
+          <input type="password" id="mcpToken" readonly style="flex:1;" />
+          <button class="btn secondary" onclick="copyToken()">Копіювати</button>
+        </div>
+        <details>
+          <summary style="cursor:pointer;font-size:13px;color:#1a73e8;">Інструкція підключення</summary>
+          <pre style="margin-top:8px;font-size:12px;background:#f8f9fa;padding:12px;border-radius:6px;">{
+  "mcpServers": {
+    "drive-ai": {
+      "type": "sse",
+      "url": "https://yourdomain.ua/mcp/sse",
+      "headers": {
+        "Authorization": "Bearer &lt;YOUR_TOKEN&gt;"
+      }
+    }
+  }
+}</pre>
+        </details>
+      </div>
+
+      <div class="panel">
+        <h2>📜 Apps Script</h2>
+        <p style="font-size:14px;color:#5f6368;margin-bottom:16px;">
+          Google Apps Script для індексації файлів з Drive.
+        </p>
+        <a href="/" class="btn secondary">Інструкція зі встановлення</a>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    auth.requireAuth();
+
+    async function load() {
+      const workspace = await api.getWorkspace().catch(() => null);
+      if (workspace) {
+        document.getElementById('googleStatus').innerHTML =
+          `✅ Підключено: <b>${workspace.google_email || 'невідомо'}</b>`;
+        document.getElementById('mcpToken').value = '(завантаження...)';
+      }
+
+      // Load MCP token (via workspace endpoint, token shown masked)
+      // For display we show partial
+      try {
+        const res = await fetch('/api/workspace/me', { credentials: 'include' });
+        const data = await res.json();
+        // Show masked token
+        if (data.mcp_token) {
+          document.getElementById('mcpToken').value = data.mcp_token;
+        }
+      } catch {}
+    }
+
+    function copyToken() {
+      const val = document.getElementById('mcpToken').value;
+      navigator.clipboard.writeText(val).then(() => showToast('Token скопійовано'));
+    }
+
+    load();
+  </script>
+</body>
+</html>
