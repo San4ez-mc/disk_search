@@ -1,13 +1,10 @@
 version: '3.9'
 
 services:
-
   api:
     build: .
     ports:
-      - "127.0.0.1:${API_PORT:-8000}:8000"
-    volumes:
-      - ./app:/app/app
+      - "8000:8000"
     environment:
       DATABASE_URL: postgresql+asyncpg://user:pass@postgres:5432/driveai
       REDIS_URL: redis://redis:6379/0
@@ -15,39 +12,37 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
-      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI}
+      GOOGLE_REDIRECT_URI: http://localhost:8000/api/auth/callback
       JWT_SECRET: ${JWT_SECRET}
-      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
-      TELEGRAM_WEBHOOK_URL: ${TELEGRAM_WEBHOOK_URL}
-      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8000}
-      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      APP_BASE_URL: http://localhost:8000
+      FRONTEND_URL: http://localhost:3000
     depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_started
+      - postgres
+      - redis
     command: uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
   postgres:
     image: pgvector/pgvector:pg16
     ports:
-      - "127.0.0.1:${PG_PORT:-5432}:5432"
+      - "5432:5432"
     environment:
       POSTGRES_USER: user
       POSTGRES_PASSWORD: pass
       POSTGRES_DB: driveai
     volumes:
       - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U user -d driveai"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
 
   redis:
     image: redis:7-alpine
     ports:
-      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+      - "6379:6379"
+
+  web:
+    image: nginx:alpine
+    ports:
+      - "3000:80"
+    volumes:
+      - ./web:/usr/share/nginx/html:ro
 
 volumes:
   pgdata:

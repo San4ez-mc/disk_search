@@ -1,0 +1,1 @@
+"""Pending ingest queue model."""

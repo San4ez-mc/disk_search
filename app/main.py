@@ -2,44 +2,39 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
-from app.controllers import auth, search, ingest, index, workspace, structure, analytics, mcp
+from app.routers import analytics, auth, ingest, index, mcp, notify, search, structure, workspace
 
-app = FastAPI(
-    title="Drive AI Assistant",
-    version="2.0.0",
-    description="Semantic search and content management for Google Drive via Telegram bot and Web UI",
-)
+app = FastAPI(title=settings.app_name, version=settings.app_version)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[settings.frontend_url, settings.app_base_url],
+    allow_origins=settings.cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Routers
 app.include_router(auth.router)
 app.include_router(search.router)
 app.include_router(ingest.router)
 app.include_router(index.router)
-app.include_router(workspace.router)
 app.include_router(structure.router)
 app.include_router(analytics.router)
+app.include_router(workspace.router)
+app.include_router(notify.router)
 app.include_router(mcp.router)
 
 
-@app.get("/health")
-async def health():
-    return {"status": "ok", "version": "2.0.0"}
+@app.get("/", tags=["system"])
+async def root() -> dict[str, str]:
+    return {
+        "name": settings.app_name,
+        "status": "ok",
+        "docs": "/docs",
+        "health": "/health",
+    }
 
 
-# Telegram webhook endpoint
-from fastapi import Request
-
-@app.post("/telegram/webhook")
-async def telegram_webhook(request: Request):
-    from telegram_bot.bot import process_update
-    data = await request.json()
-    await process_update(data)
-    return {"ok": True}
+@app.get("/health", tags=["system"])
+async def health() -> dict[str, str]:
+    return {"status": "healthy"}
